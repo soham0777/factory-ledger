@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ inv.number }}{% endblock %}
+{% block body %}
+<h1>Tax invoice {{ inv.number }}
+  {% if inv.status == 'CANCELLED' %}<span class="tag bad">cancelled</span>{% elif inv.dispatched_at %}<span class="tag ok">dispatched</span>{% else %}<span class="tag">not dispatched</span>{% endif %}</h1>
+<p>{{ inv.date }} · {{ cust.name }} · GSTIN {{ cust.gstin or 'unregistered' }} · place of supply {{ inv.place_of_supply }}</p>
+<p class="actions">
+  <a class="btn" href="{{ url_for('web.invoice_pdf_view', iid=inv.id) }}" target="_blank">Download PDF</a>
+  <a class="btn" href="{{ share.whatsapp }}" target="_blank" rel="noopener">Share on WhatsApp</a>
+  <a class="btn" href="{{ share.email }}">Email</a>
+</p>
+<table class="card">
+  <tr><th>Item</th><th>HSN</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Taxable</th>
+    {% if inv.intra %}<th class="r">CGST</th><th class="r">SGST</th>{% else %}<th class="r">IGST</th>{% endif %}<th class="r">Total</th></tr>
+  {% for l in lines %}
+  <tr><td>{{ l.name }}</td><td>{{ l.hsn }}</td><td class="r">{{ l.qty }}</td><td class="r">{{ l.rate_paisa|rs }}</td><td class="r">{{ l.taxable_paisa|rs }}</td>
+    {% if inv.intra %}<td class="r">{{ l.cgst_paisa|rs }} @{{ l.gst_bp / 200 }}%</td><td class="r">{{ l.sgst_paisa|rs }} @{{ l.gst_bp / 200 }}%</td>
+    {% else %}<td class="r">{{ l.igst_paisa|rs }} @{{ l.gst_bp / 100 }}%</td>{% endif %}
+    <td class="r">{{ (l.taxable_paisa + l.cgst_paisa + l.sgst_paisa + l.igst_paisa)|rs }}</td></tr>
+  {% endfor %}
+  <tr class="tot"><td colspan="4">Total</td><td class="r">{{ inv.taxable_paisa|rs }}</td>
+    {% if inv.intra %}<td class="r">{{ inv.cgst_paisa|rs }}</td><td class="r">{{ inv.sgst_paisa|rs }}</td>{% else %}<td class="r">{{ inv.igst_paisa|rs }}</td>{% endif %}
+    <td class="r">{{ inv.total_paisa|rs }}</td></tr>
+</table>
+{% if inv.dispatched_at %}<p class="muted">Dispatched {{ inv.dispatched_at.replace('T', ' ') }} · cost of goods Rs {{ inv.cogs_paisa|rs }}</p>{% endif %}
+{% if cn %}<p class="warnbox">Credit note {{ cn.number }} dated {{ cn.date }} for Rs {{ cn.amount_paisa|rs }}: {{ cn.reason }}</p>{% endif %}
+
+<div class="grid2">
+<section class="card">
+  <h2>Payments against this invoice</h2>
+  <table>{% for p in pays %}<tr><td>{{ p.number }}</td><td>{{ p.date }}</td><td>{{ p.mode }} {{ p.ref or '' }}</td><td class="r">{{ p.amount_paisa|rs }}</td></tr>
+    {% else %}<tr><td class="muted">None yet.</td></tr>{% endfor %}</table>
+  <p><b>{{ cust.name }} outstanding: Rs {{ outstanding|rs }}</b></p>
+  {% if me.role == 'admin' and inv.status == 'POSTED' %}
+  <form method="post" action="{{ url_for('web.payments') }}">
+    <input type="hidden" name="customer_id" value="{{ cust.id }}"><input type="hidden" name="invoice_id" value="{{ inv.id }}">
+    <input type="hidden" name="back" value="{{ url_for('web.invoice', iid=inv.id) }}">
+    <label>Amount (Rs) <input name="amount" inputmode="decimal" required></label>
+    <label>Mode <select name="mode"><option>UPI</option><option>Cash</option><option>Bank transfer</option><option>Cheque</option></select></label>
+    <label>Reference <input name="ref"></label>
+    <label>Date <input name="date" type="date" value="{{ inv.date }}"></label>
+    <button class="primary">Record payment</button>
+  </form>
+  {% endif %}
+</section>
+{% if me.role == 'admin' and inv.status == 'POSTED' %}
+<section class="card">
+  {% if not inv.dispatched_at %}
+  <h2>Dispatch</h2>
+  <form method="post" action="{{ url_for('web.invoice_dispatch', iid=inv.id) }}">
+    <label>Date <input name="date" type="date" value="{{ inv.date }}"></label>
+    <button class="primary">Record dispatch (reduces stock)</button></form>
+  {% endif %}
+  <h2>Cancel</h2>
+  <p class="small muted">Posted invoices are never deleted. Cancelling raises a credit note and, if the goods had left, takes them back into stock.</p>
+  <form method="post" action="{{ url_for('web.invoice_cancel', iid=inv.id) }}">
+    <label>Reason <input name="reason" required></label><button class="danger">Cancel with credit note</button></form>
+</section>
+{% endif %}
+</div>
+{% endblock %}

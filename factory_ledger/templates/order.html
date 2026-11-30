@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ o.number }}{% endblock %}
+{% block body %}
+<h1>Order {{ o.number }} <span class="tag s-{{ o.status|lower }}">{{ o.status|lower }}</span></h1>
+<p>{{ o.customer }} · {{ o.state }} ({{ o.state_code }}) · GSTIN {{ o.gstin or 'unregistered' }} · taken by {{ o.salesman }} at {{ o.created_at.replace('T', ' ')[:16] }}
+  {% if o.captured_at %}<span class="tag">captured offline {{ o.captured_at[:16].replace('T', ' ') }}</span>{% endif %}<br>
+  Tax on invoice: <b>{{ 'CGST + SGST (intra-state)' if intra else 'IGST (inter-state)' }}</b></p>
+
+<section class="card">
+<h2>Lines and stock check</h2>
+<table>
+  <tr><th>Product</th><th class="r">Ordered</th><th class="r">Rate</th><th class="r">On hand</th><th class="r">Promised to others</th><th class="r">Free</th><th class="r">Shortage</th>{% if o.status == 'SUBMITTED' and me.role == 'admin' %}<th>Edit</th>{% endif %}</tr>
+  {% for l in chk.lines %}
+  <tr class="{{ 'low' if l.shortage }}">
+    <td>{{ l.name }}</td><td class="r">{{ l.qty }}</td><td class="r">{{ l.rate_paisa|rs }}</td><td class="r">{{ l.on_hand }}</td>
+    <td class="r">{{ l.committed }}</td><td class="r">{{ l.free }}</td>
+    <td class="r">{% if l.shortage %}<span class="tag bad">short {{ l.shortage }}</span>{% else %}<span class="tag ok">covered</span>{% endif %}</td>
+    {% if o.status == 'SUBMITTED' and me.role == 'admin' %}
+    <td><form method="post" action="{{ url_for('web.order_line', oid=o.id, lid=l.id) }}" class="inline">
+      <input name="qty" type="number" min="1" value="{{ l.qty }}" class="w6"> @ <input name="rate" value="{{ '%.2f'|format(l.rate_paisa / 100) }}" class="w6">
+      <button>Save</button></form></td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+</table>
+</section>
+
+{% if not chk.ok and o.status == 'SUBMITTED' %}
+<section class="card warnbox">
+  <h2>Not enough finished goods</h2>
+  <p>Stock is short by <b>{{ chk.shortage }}</b> packets. This order cannot be approved as it is. You can reduce the quantity above, or produce more:</p>
+  {% for p in plans %}
+  <p>Make <b>{{ p.batches }} batch{{ 'es' if p.batches > 1 }}</b> of {{ p.product }} (about {{ p.output }} packets). Raw materials for that:</p>
+  <table>
+    {% for m in p.mats %}<tr><td>{{ m.name }}</td><td class="r">need {{ m.need|qty(m.unit) }}</td><td class="r">have {{ m.have|qty(m.unit) }}</td>
+      <td>{% if m.ok %}<span class="tag ok">ok</span>{% else %}<span class="tag bad">buy more</span>{% endif %}</td></tr>{% endfor %}
+  </table>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if me.role == 'admin' %}
+<div class="actions">
+  {% if o.status == 'SUBMITTED' %}
+    {% if chk.ok %}
+    <form method="post" action="{{ url_for('web.order_action', oid=o.id, action='invoice') }}"><button class="primary">Approve and raise GST invoice</button></form>
+    <form method="post" action="{{ url_for('web.order_action', oid=o.id, action='approve') }}"><button>Approve only</button></form>
+    {% endif %}
+    <form method="post" action="{{ url_for('web.order_action', oid=o.id, action='reject') }}" class="inline">
+      <input name="reason" placeholder="Reason for rejecting" required> <button class="danger">Reject</button></form>
+  {% elif o.status == 'APPROVED' %}
+    <form method="post" action="{{ url_for('web.order_action', oid=o.id, action='invoice') }}"><button class="primary">Raise GST invoice</button></form>
+  {% endif %}
+</div>
+{% endif %}
+{% if inv %}<p>Invoice: <a href="{{ url_for('web.invoice', iid=inv.id) }}">{{ inv.number }}</a></p>{% endif %}
+{% if o.note %}<p class="muted">Note: {{ o.note }}</p>{% endif %}
+{% endblock %}

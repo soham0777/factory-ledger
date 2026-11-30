@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Purchases{% endblock %}
+{% block body %}
+<h1>Purchases (raw material and packaging receipts)</h1>
+{% if me.role in ('production', 'admin') %}
+<section class="card">
+  <form method="post">
+    <div class="row">
+      <label>Supplier <select name="supplier_id" required>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></label>
+      <label>Supplier bill no <input name="bill_no"></label>
+      <label>Date <input name="date" type="date" value="{{ today }}"></label>
+    </div>
+    <table>
+      <tr><th>Item</th><th>Quantity</th><th>Unit</th><th>Rate (Rs per unit)</th></tr>
+      {% for n in range(3) %}
+      <tr><td><select name="item_id"><option value="">-</option>{% for i in items %}<option value="{{ i.id }}" data-unit="{{ i.display_unit }}">{{ i.name }}</option>{% endfor %}</select></td>
+        <td><input name="qty" inputmode="decimal" class="w8"></td>
+        <td><select name="unit"><option>kg</option><option>g</option><option>L</option><option>ml</option><option>pcs</option></select></td>
+        <td><input name="rate" inputmode="decimal" class="w8"></td></tr>
+      {% endfor %}
+    </table>
+    <button class="primary">Post purchase</button>
+  </form>
+</section>
+<script>
+document.querySelectorAll('select[name=item_id]').forEach(s => s.addEventListener('change', () => {
+  const u = s.selectedOptions[0].dataset.unit; const unit = s.closest('tr').querySelector('select[name=unit]');
+  if (u) unit.value = u;
+}));
+</script>
+{% endif %}
+<table class="card">
+  <tr><th>Purchase</th><th>Date</th><th>Supplier</th><th>Bill</th><th class="r">Amount</th></tr>
+  {% for p in rows %}<tr><td>{{ p.number }}</td><td>{{ p.date }}</td><td>{{ p.supplier }}</td><td>{{ p.bill_no or '' }}</td><td class="r">{{ p.total_paisa|rs }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">No purchases yet.</td></tr>{% endfor %}
+</table>
+{% endblock %}

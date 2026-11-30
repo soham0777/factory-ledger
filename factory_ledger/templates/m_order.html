@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}New order{% endblock %}
+{% block body %}
+<section class="card mobile">
+  <h1>New order</h1>
+  <div id="net" class="net"></div>
+  <form id="orderForm">
+    <label>Customer
+      <select name="customer_id" required>
+        <option value="">Choose a customer</option>
+        {% for c in customers %}<option value="{{ c.id }}">{{ c.name }} · {{ c.state }}{{ ' ★' if c.id in mine }}</option>{% endfor %}
+      </select>
+    </label>
+    {% for it in items %}
+    <div class="prod">
+      <div><b>{{ it.name }}</b><br><small>Rs {{ it.sale_paisa|rs }} / packet{% if it.carton_size %} · carton = {{ it.carton_size }}{% endif %}</small></div>
+      <div class="qty">
+        <button type="button" data-step="-{{ it.carton_size or 10 }}">−</button>
+        <input type="number" inputmode="numeric" min="0" step="1" value="0" data-item="{{ it.id }}" data-rate="{{ it.sale_paisa }}" aria-label="{{ it.name }} packets">
+        <button type="button" data-step="{{ it.carton_size or 10 }}">+</button>
+      </div>
+    </div>
+    {% endfor %}
+    <p class="total">Order value: Rs <span id="total">0.00</span> <small>(before GST)</small></p>
+    <button class="primary big">Submit order</button>
+  </form>
+  <p id="msg" class="small"></p>
+  <p class="small"><a href="{{ url_for('web.m_orders') }}">My orders and sales →</a></p>
+</section>
+<script src="{{ url_for('static', filename='offline.js') }}"></script>
+{% endblock %}

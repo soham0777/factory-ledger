@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Orders{% endblock %}
+{% block body %}
+<h1>Orders</h1>
+<p class="filters">
+  {% for s in ['', 'SUBMITTED', 'APPROVED', 'INVOICED', 'DISPATCHED', 'REJECTED', 'CANCELLED'] %}
+  <a href="{{ url_for('web.orders', status=s) }}" class="{{ 'on' if s == status }}">{{ (s or 'all')|lower }}</a>
+  {% endfor %}
+</p>
+<table class="card">
+  <tr><th>Order</th><th>When</th><th>Salesman</th><th>Customer</th><th class="r">Packets</th><th class="r">Value</th><th>Status</th></tr>
+  {% for o in orders %}
+  <tr><td><a href="{{ url_for('web.order', oid=o.id) }}">{{ o.number }}</a></td><td>{{ o.created_at.replace('T', ' ')[:16] }}{{ ' (offline)' if o.captured_at }}</td>
+    <td>{{ o.salesman }}</td><td>{{ o.customer }} <small>{{ o.state }}</small></td><td class="r">{{ o.qty }}</td><td class="r">{{ o.value|rs }}</td>
+    <td><span class="tag s-{{ o.status|lower }}">{{ o.status|lower }}</span></td></tr>
+  {% else %}<tr><td colspan="7" class="muted">No orders.</td></tr>{% endfor %}
+</table>
+{% endblock %}

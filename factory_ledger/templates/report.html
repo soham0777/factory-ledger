@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block body %}
+<h1>{{ report.title }}</h1>
+<form class="row noprint" method="get">
+  {% if key != 'ledger' %}<input type="hidden" name="key" value="{{ key }}">{% endif %}
+  {% if key != 'outstanding' %}<label>From <input type="date" name="from" value="{{ f }}"></label>{% endif %}
+  <label>{{ 'As on' if key == 'outstanding' else 'To' }} <input type="date" name="to" value="{{ t }}"></label>
+  <button>Show</button>
+  {% set q = {'key': key, 'from': f, 'to': t} %}
+  <a class="btn" href="{{ url_for('web.report_export', fmt='csv', key=key, item_id=item_id, **{'from': f, 'to': t}) }}">Excel / CSV</a>
+  <a class="btn" href="{{ url_for('web.report_export', fmt='pdf', key=key, item_id=item_id, **{'from': f, 'to': t}) }}" target="_blank">PDF</a>
+  {% if key != 'ledger' %}<a href="{{ url_for('web.reports', **{'from': f, 'to': t}) }}">All reports</a>{% endif %}
+</form>
+<div class="scroll">
+<table class="card report">
+  <tr>{% for c in report.columns %}<th class="{{ 'r' if c[1] != 'text' }}">{{ c[0] }}</th>{% endfor %}</tr>
+  {% for row in report.rows %}
+  <tr class="{{ 'low' if 'FLAG' in row or 'LOW' in row }}">{% for v in row %}<td class="{{ 'r' if report.columns[loop.index0][1] != 'text' }}">{{ v|cell(report.columns[loop.index0][1]) }}</td>{% endfor %}</tr>
+  {% else %}<tr><td colspan="{{ report.columns|length }}" class="muted">Nothing in this period.</td></tr>{% endfor %}
+  {% if report.totals %}<tr class="tot">{% for v in report.totals %}<td class="{{ 'r' if report.columns[loop.index0][1] != 'text' }}">{{ v|cell(report.columns[loop.index0][1]) }}</td>{% endfor %}</tr>{% endif %}
+</table>
+</div>
+{% if report.note %}<p class="small muted">{{ report.note }}</p>{% endif %}
+{% endblock %}

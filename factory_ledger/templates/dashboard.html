@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block body %}
+<h1>Today at the factory</h1>
+<div class="tiles">
+  <a class="tile" href="{{ url_for('web.orders') }}"><b>{{ todays[0] }}</b><span>orders today · Rs {{ todays[1]|rs }}</span></a>
+  <a class="tile {{ 'warn' if pending }}" href="{{ url_for('web.orders', status='SUBMITTED') }}"><b>{{ pending }}</b><span>waiting for approval</span></a>
+  <a class="tile" href="{{ url_for('web.invoices') }}"><b>{{ to_dispatch }}</b><span>invoiced, not dispatched</span></a>
+  <div class="tile"><b>Rs {{ sales|rs }}</b><span>sales this month (taxable)</span></div>
+  <div class="tile"><b>Rs {{ collected|rs }}</b><span>collected this month</span></div>
+  <a class="tile" href="{{ url_for('web.payments') }}"><b>Rs {{ (outstanding.totals[-1] if outstanding.rows else 0)|rs }}</b><span>outstanding dues</span></a>
+</div>
+
+<div class="grid2">
+<section class="card">
+  <h2>Stock</h2>
+  <table>
+    <tr><th>Item</th><th class="r">Balance</th><th class="r">Value</th></tr>
+    {% for s in stock %}
+    <tr class="{{ 'low' if s.low }}"><td><a href="{{ url_for('web.stock_ledger', item_id=s.item.id) }}">{{ s.item.name }}</a>{% if s.low %} <span class="tag bad">low</span>{% endif %}</td>
+      <td class="r">{{ s.qty|qty(s.item.base_unit) }}</td><td class="r">{{ s.value|rs }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="card">
+  <h2>Recent production</h2>
+  {% for rv in runs %}
+  <p><a href="{{ url_for('web.run', rid=rv.run.id) }}">{{ rv.run.number }}</a> · {{ rv.run.product }} · {{ rv.run.actual_output }} of {{ rv.run.expected_output }} packets
+    {% if rv.cost_per_packet %}· cost Rs {{ rv.cost_per_packet|rs }}/packet, margin {{ rv.margin_bp|bp }}{% endif %}<br>
+    {% for f in rv.flags %}<span class="tag bad">{{ f }} variance</span> {% else %}<span class="tag ok">within tolerance</span>{% endfor %}
+  </p>
+  {% else %}<p class="muted">No runs yet.</p>{% endfor %}
+  <h2>Outstanding</h2>
+  <table>
+    {% for r in outstanding.rows %}<tr><td>{{ r[0] }}</td><td class="r">Rs {{ r[-1]|rs }}</td></tr>{% else %}<tr><td class="muted">Nothing due.</td></tr>{% endfor %}
+  </table>
+</section>
+</div>
+{% endblock %}

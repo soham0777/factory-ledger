@@ -1,0 +1,70 @@
+:root { --ink: #1d2733; --muted: #66727f; --line: #dde3e9; --bg: #f5f7f9; --card: #fff;
+  --brand: #1f5f8b; --ok: #1e7b45; --bad: #b42318; --warn: #a15c00; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+a { color: var(--brand); }
+.top { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 16px; background: var(--brand); color: #fff; }
+.top a { color: #fff; text-decoration: none; }
+.brand { font-weight: 700; }
+.top nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.top nav a { padding: 4px 10px; border-radius: 6px; opacity: .9; }
+.top nav a.on, .top nav a:hover { background: rgba(255,255,255,.18); opacity: 1; }
+.who { font-size: 13px; }
+main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 22px; margin: 6px 0 12px; }
+h2 { font-size: 17px; margin: 18px 0 8px; }
+h3 { font-size: 15px; margin: 4px 0 8px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+table { width: 100%; border-collapse: collapse; }
+table.card { padding: 0; overflow: hidden; }
+th, td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: #eef2f6; font-weight: 600; font-size: 13px; }
+td.r, th.r { text-align: right; white-space: nowrap; }
+tr.tot td { font-weight: 700; background: #f3f6f9; }
+tr.low td { background: #fff4f2; }
+.scroll { overflow-x: auto; }
+.report td { font-size: 13px; }
+label { display: block; margin: 6px 0; font-size: 13px; color: var(--muted); }
+label input, label select { display: block; margin-top: 3px; }
+input, select, button, .btn { font: inherit; padding: 7px 10px; border: 1px solid #c5ced8; border-radius: 7px; background: #fff; }
+input:not(.w4):not(.w6):not(.w8):not(.w10) { min-width: 0; width: 100%; max-width: 360px; }
+.w4 { width: 4.5em; } .w6 { width: 6.5em; } .w8 { width: 8em; } .w10 { width: 11em; }
+button, .btn { cursor: pointer; color: var(--ink); text-decoration: none; display: inline-block; }
+button.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+button.danger { color: var(--bad); border-color: var(--bad); }
+button.big { width: 100%; padding: 14px; font-size: 17px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; }
+.row label { margin: 0; }
+form.inline, form.inline label { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.actions form { margin: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 8px 0 16px; }
+.tile { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; color: var(--ink); text-decoration: none; }
+.tile b { display: block; font-size: 19px; }
+.tile span { color: var(--muted); font-size: 13px; }
+.tile.warn { border-color: var(--warn); }
+.tile .lnk { color: var(--brand); text-decoration: underline; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 20px; font-size: 12px; background: #e9eef3; color: var(--ink); }
+.tag.ok, .tag.s-dispatched { background: #e3f4ea; color: var(--ok); }
+.tag.bad, .tag.s-rejected, .tag.s-cancelled { background: #fde8e6; color: var(--bad); }
+.tag.s-submitted { background: #fff3dc; color: var(--warn); }
+.tag.s-approved, .tag.s-invoiced { background: #e5effa; color: var(--brand); }
+.flash { padding: 9px 12px; border-radius: 8px; margin-bottom: 10px; background: #e5effa; }
+.flash.error { background: #fde8e6; color: var(--bad); }
+.flash.ok { background: #e3f4ea; color: var(--ok); }
+.warnbox { border-left: 4px solid var(--warn); background: #fff8ec; padding: 10px 14px; border-radius: 8px; }
+.muted { color: var(--muted); } .small { font-size: 13px; } .bad { color: var(--bad); }
+.narrow { max-width: 380px; margin: 40px auto; }
+.filters a { margin-right: 8px; } .filters a.on { font-weight: 700; }
+/* salesman phone screens */
+.mobile { max-width: 480px; margin: 0 auto; }
+.prod { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.qty { display: flex; align-items: center; gap: 4px; }
+.qty button { width: 44px; height: 44px; font-size: 20px; padding: 0; }
+.qty input { width: 72px !important; text-align: center; font-size: 17px; height: 44px; }
+.total { font-size: 17px; }
+.net { font-size: 13px; padding: 4px 8px; border-radius: 6px; margin-bottom: 6px; }
+.net.ok { background: #e3f4ea; color: var(--ok); } .net.bad { background: #fde8e6; color: var(--bad); } .net.warn { background: #fff3dc; color: var(--warn); }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } main { padding: 10px; } .who { width: 100%; } }
+@media print { .top, .noprint, .actions { display: none; } body { background: #fff; } }

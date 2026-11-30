@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Production{% endblock %}
+{% block body %}
+<h1>Production runs</h1>
+{% if me.role == 'production' %}
+<section class="card">
+  <form method="get" action="{{ url_for('web.run_new') }}" class="row">
+    <label>Product <select name="product_id">{% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+    <label>Batches <input name="batches" value="1" inputmode="decimal" class="w6"></label>
+    <button class="primary">Start a run</button>
+  </form>
+</section>
+{% endif %}
+<table class="card">
+  <tr><th>Run</th><th>Date</th><th>Product</th><th class="r">Expected</th><th class="r">Good packets</th><th class="r">Yield</th><th class="r">Cost / packet</th><th>Alerts</th></tr>
+  {% for rv in runs %}
+  <tr><td><a href="{{ url_for('web.run', rid=rv.run.id) }}">{{ rv.run.number }}</a></td><td>{{ rv.run.date }}</td><td>{{ rv.run.product }}</td>
+    <td class="r">{{ rv.run.expected_output }}</td><td class="r">{{ rv.run.actual_output }}</td><td class="r">{{ rv.yield_bp|bp }}</td>
+    <td class="r">{{ rv.cost_per_packet|rs }}</td>
+    <td>{% for f in rv.flags %}<span class="tag bad">{{ f }}</span> {% else %}<span class="tag ok">ok</span>{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="8" class="muted">No runs yet.</td></tr>{% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Payments{% endblock %}
+{% block body %}
+<h1>Payments and outstanding</h1>
+<div class="grid2">
+{% if me.role == 'admin' %}
+<section class="card">
+  <h2>Record a payment</h2>
+  <form method="post">
+    <label>Customer <select name="customer_id" required>{% for c in customers %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+    <label>Against invoice <select name="invoice_id"><option value="">On account (oldest first)</option>
+      {% for i in open_inv %}<option value="{{ i.id }}">{{ i.number }} · {{ i.name }} · {{ i.total_paisa|rs }}</option>{% endfor %}</select></label>
+    <label>Amount (Rs) <input name="amount" inputmode="decimal" required></label>
+    <label>Mode <select name="mode"><option>UPI</option><option>Cash</option><option>Bank transfer</option><option>Cheque</option></select></label>
+    <label>Reference <input name="ref"></label>
+    <label>Date <input name="date" type="date" value="{{ today }}"></label>
+    <button class="primary">Record payment</button>
+  </form>
+</section>
+{% endif %}
+<section class="card">
+  <h2>{{ outstanding.title }}</h2>
+  <table>
+    <tr>{% for c in outstanding.columns %}<th class="{{ 'r' if c[1] != 'text' }}">{{ c[0] }}</th>{% endfor %}</tr>
+    {% for r in outstanding.rows %}<tr>{% for v in r %}<td class="{{ 'r' if outstanding.columns[loop.index0][1] != 'text' }}">{{ v|cell(outstanding.columns[loop.index0][1]) }}</td>{% endfor %}</tr>
+    {% else %}<tr><td class="muted">Nothing due.</td></tr>{% endfor %}
+  </table>
+</section>
+</div>
+<h2>Receipts</h2>
+<table class="card">
+  <tr><th>Receipt</th><th>Date</th><th>Customer</th><th>Against</th><th>Mode</th><th class="r">Amount</th></tr>
+  {% for p in rows %}<tr><td>{{ p.number }}</td><td>{{ p.date }}</td><td>{{ p.customer }}</td><td>{{ p.invoice or 'on account' }}</td><td>{{ p.mode }} {{ p.ref or '' }}</td><td class="r">{{ p.amount_paisa|rs }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">No payments yet.</td></tr>{% endfor %}
+</table>
+{% endblock %}

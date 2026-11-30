@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Stock{% endblock %}
+{% block body %}
+<h1>Stock</h1>
+<form class="row" method="get">
+  <label>From <input type="date" name="from" value="{{ f }}"></label>
+  <label>To <input type="date" name="to" value="{{ t }}"></label>
+  <button>Show</button>
+  <a class="btn" href="{{ url_for('web.report_export', fmt='csv', key='stock', **{'from': f, 'to': t}) }}">Excel / CSV</a>
+  <a class="btn" href="{{ url_for('web.report_export', fmt='pdf', key='stock', **{'from': f, 'to': t}) }}" target="_blank">PDF</a>
+</form>
+<div class="scroll">
+<table class="card report">
+  <tr>{% for c in report.columns %}<th class="{{ 'r' if c[1] != 'text' }}">{{ c[0] }}</th>{% endfor %}<th></th></tr>
+  {% for row in report.rows %}
+  {% set it = items|selectattr('code', 'equalto', row[0])|first %}
+  <tr class="{{ 'low' if row[-1] }}">{% for v in row %}<td class="{{ 'r' if report.columns[loop.index0][1] != 'text' }}">{{ v|cell(report.columns[loop.index0][1]) }}</td>{% endfor %}
+    <td><a href="{{ url_for('web.stock_ledger', item_id=it.id, **{'from': f, 'to': t}) }}">ledger</a></td></tr>
+  {% endfor %}
+  <tr class="tot">{% for v in report.totals %}<td class="{{ 'r' if report.columns[loop.index0][1] != 'text' }}">{{ v|cell(report.columns[loop.index0][1]) }}</td>{% endfor %}<td></td></tr>
+</table>
+</div>
+<p class="small muted">{{ report.note }}</p>
+{% if me.role in ('production', 'admin') %}
+<section class="card">
+  <h2>Stock adjustment (physical count difference)</h2>
+  <form method="post" action="{{ url_for('web.stock_adjust') }}" class="row">
+    <label>Item <select name="item_id">{% for i in items %}<option value="{{ i.id }}">{{ i.name }} ({{ i.display_unit }})</option>{% endfor %}</select></label>
+    <label>Quantity (+ or −) <input name="qty" inputmode="decimal" required class="w8"></label>
+    <label>Reason <input name="reason" required></label>
+    <label>Date <input name="date" type="date" value="{{ today }}"></label>
+    <button>Post adjustment</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

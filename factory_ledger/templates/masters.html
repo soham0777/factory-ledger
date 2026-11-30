@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Masters{% endblock %}
+{% block body %}
+<h1>Masters</h1>
+
+<h2>Items (raw materials, packaging, finished goods)</h2>
+<div class="scroll"><table class="card">
+  <tr><th>Code</th><th>Name</th><th>Type</th><th>Unit</th><th>HSN</th><th class="r">GST</th><th class="r">Price</th><th class="r">Carton</th><th class="r">Reorder at</th>{% if me.role == 'admin' %}<th>Edit</th>{% endif %}</tr>
+  {% for i in items %}
+  <tr><td>{{ i.code }}</td><td>{{ i.name }}</td><td>{{ i.kind|lower }}</td><td>{{ i.display_unit }}</td><td>{{ i.hsn or '' }}</td>
+    <td class="r">{{ (i.gst_bp / 100) if i.gst_bp else '' }}{{ '%' if i.gst_bp }}</td><td class="r">{{ i.sale_paisa|rs if i.sale_paisa }}</td>
+    <td class="r">{{ i.carton_size or '' }}</td><td class="r">{{ i.reorder_level|qty(i.base_unit) }}</td>
+    {% if me.role == 'admin' %}<td><form method="post" action="{{ url_for('web.master_item_edit', item_id=i.id) }}" class="inline">
+      <input name="name" value="{{ i.name }}" class="w10">{% if i.kind == 'FG' %} Rs <input name="sale" value="{{ '%.2f'|format(i.sale_paisa / 100) if i.sale_paisa }}" class="w6"> GST% <input name="gst" value="{{ i.gst_bp / 100 }}" class="w4">{% endif %}
+      <button>Save</button></form></td>{% endif %}</tr>
+  {% endfor %}
+</table></div>
+{% if can_edit %}
+<details class="card"><summary>Add an item</summary>
+<form method="post" action="{{ url_for('web.master_item') }}" class="row">
+  <label>Code <input name="code" required class="w8"></label>
+  <label>Name <input name="name" required></label>
+  <label>Type <select name="kind"><option value="RAW">Raw material</option><option value="PACK">Packaging</option><option value="FG">Finished good</option></select></label>
+  <label>Unit <select name="display_unit"><option>kg</option><option>L</option><option>pcs</option><option>packets</option></select></label>
+  <label>HSN <input name="hsn" class="w8"></label>
+  <label>GST % <input name="gst" class="w4"></label>
+  <label>Selling price Rs <input name="sale" class="w6"></label>
+  <label>Packets per carton <input name="carton_size" class="w4"></label>
+  <label>Reorder level <input name="reorder" class="w6"></label>
+  <button class="primary">Add</button>
+</form></details>
+{% endif %}
+
+<h2>Bill of materials (recipe)</h2>
+{% for b in boms %}
+<section class="card">
+  <h3>{{ b.product.name }}{% if b.bom %} · one batch = {{ b.bom.batch_output }} packets <small class="muted">(version {{ b.bom.id }})</small>{% endif %}</h3>
+  <table>
+    <tr><th>Material</th><th class="r">Per batch</th><th>Planned by</th></tr>
+    {% for l in b.lines %}<tr><td>{{ l.name }}</td><td class="r">{{ l.qty_per_batch|qty(l.base_unit) }}</td>
+      <td>{{ 'batch' if l.basis == 'BATCH' else 'good packets made' }}{{ ', full cartons only' if l.rounding == 'FLOOR' }}</td></tr>{% endfor %}
+  </table>
+  {% if can_edit %}
+  <details><summary>Save a new version of this BOM</summary>
+  <form method="post" action="{{ url_for('web.master_bom', product_id=b.product.id) }}">
+    <label>Packets per batch <input name="batch_output" value="{{ b.bom.batch_output if b.bom else 200 }}" class="w6"></label>
+    <table>
+      <tr><th>Material</th><th>Qty per batch (in item unit)</th><th>Planned by</th><th>Rounding</th></tr>
+      {% for n in range((b.lines|length) + 2) %}{% set l = b.lines[n] if n < b.lines|length else none %}
+      <tr><td><select name="item_id"><option value="">-</option>{% for i in items if i.kind != 'FG' %}<option value="{{ i.id }}" {{ 'selected' if l and l.item_id == i.id }}>{{ i.name }} ({{ i.display_unit }})</option>{% endfor %}</select></td>
+        <td><input name="qty" value="{{ l.qty_per_batch|qty(l.base_unit, false) if l }}" class="w8"></td>
+        <td><select name="basis"><option value="BATCH" {{ 'selected' if l and l.basis == 'BATCH' }}>batch</option><option value="OUTPUT" {{ 'selected' if l and l.basis == 'OUTPUT' }}>good packets</option></select></td>
+        <td><select name="rounding"><option value="NONE">none</option><option value="FLOOR" {{ 'selected' if l and l.rounding == 'FLOOR' }}>down (full only)</option><option value="CEIL" {{ 'selected' if l and l.rounding == 'CEIL' }}>up</option></select></td></tr>
+      {% endfor %}
+    </table>
+    <button class="primary">Save new version</button>
+  </form></details>
+  {% endif %}
+</section>
+{% endfor %}
+
+<h2>Customers and suppliers</h2>
+<div class="scroll"><table class="card">
+  <tr><th>Type</th><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th>Salesman</th></tr>
+  {% for p in parties %}<tr><td>{{ p.kind|lower }}</td><td>{{ p.name }}</td><td>{{ p.gstin or 'unregistered' }}</td><td>{{ p.state }} ({{ p.state_code }})</td><td>{{ p.phone or '' }}</td><td>{{ p.salesman or '' }}</td></tr>{% endfor %}
+</table></div>
+{% if me.role == 'admin' %}
+<details class="card"><summary>Add a customer or supplier</summary>
+<form method="post" action="{{ url_for('web.master_party') }}" class="row">
+  <label>Type <select name="kind"><option value="RETAILER">Retailer</option><option value="DISTRIBUTOR">Distributor</option><option value="SUPPLIER">Supplier</option></select></label>
+  <label>Name <input name="name" required></label>
+  <label>GSTIN <input name="gstin" class="w10"></label>
+  <label>State code <input name="state_code" value="33" class="w4"></label>
+  <label>State <input name="state" value="Tamil Nadu"></label>
+  <label>Phone <input name="phone"></label>
+  <label>Salesman <select name="salesman_id"><option value="">-</option>{% for s in salesmen %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></label>
+  <button class="primary">Add</button>
+</form></details>
+{% endif %}
+{% endblock %}

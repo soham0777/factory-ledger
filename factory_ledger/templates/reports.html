@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block body %}
+<h1>Monthly reports for accounts and audit</h1>
+<form class="row" method="get" id="period">
+  <label>From <input type="date" name="from" value="{{ f }}"></label>
+  <label>To <input type="date" name="to" value="{{ t }}"></label>
+</form>
+<div class="tiles">
+  {% for key, (label, fn) in reports.items() %}
+  <a class="tile" href="{{ url_for('web.reports', key=key, **{'from': f, 'to': t}) }}" data-key="{{ key }}"><b>{{ label }}</b>
+    <span><span class="lnk" data-fmt="csv">CSV</span> · <span class="lnk" data-fmt="pdf">PDF</span></span></a>
+  {% endfor %}
+  <a class="tile" href="{{ url_for('web.stock') }}"><b>Stock ledger by item</b><span>open from Stock</span></a>
+</div>
+<p class="small muted">Every report reads the same ledger and documents, filtered by date. CSV opens in Excel; PDF is print-ready.</p>
+<script>
+const p = document.getElementById('period');
+function qs() { return new URLSearchParams(new FormData(p)).toString(); }
+document.querySelectorAll('.tile[data-key]').forEach(t => {
+  t.addEventListener('click', e => {
+    const fmt = e.target.dataset.fmt; e.preventDefault();
+    const k = t.dataset.key;
+    location.href = fmt ? `{{ url_for('web.report_export', fmt='X') }}`.replace('X', fmt) + `?key=${k}&${qs()}`
+                        : `{{ url_for('web.reports') }}?key=${k}&${qs()}`;
+  });
+});
+</script>
+{% endblock %}

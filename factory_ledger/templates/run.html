@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ rv.run.number }}{% endblock %}
+{% block body %}
+{% set r = rv.run %}
+<h1>Run {{ r.number }} · {{ r.product }}</h1>
+<p>{{ r.date }} · {{ r.batches }} batch(es){% if r.note %} · {{ r.note }}{% endif %}</p>
+<section class="card">
+<h2>Planned vs actual <small class="muted">(alert above ±{{ rv.tolerance_bp / 100 }}%)</small></h2>
+<table>
+  <tr><th>Line</th><th class="r">Planned</th><th class="r">Actual</th><th class="r">Variance</th><th class="r">%</th><th></th><th class="r">Cost</th></tr>
+  <tr class="{{ 'low' if rv.yield_flag }}"><td><b>Output (good packets)</b></td><td class="r">{{ r.expected_output }}</td><td class="r">{{ r.actual_output }}</td>
+    <td class="r">{{ rv.yield_variance }}</td><td class="r">{{ rv.yield_bp|bp }}</td><td>{% if rv.yield_flag %}<span class="tag bad">flag</span>{% endif %}</td><td></td></tr>
+  {% for l in rv.lines %}
+  <tr class="{{ 'low' if l.flag }}"><td>{{ l.name }}</td><td class="r">{{ l.planned|qty(l.base_unit) }}</td><td class="r">{{ l.actual|qty(l.base_unit) }}</td>
+    <td class="r">{{ l.variance|qty(l.base_unit) }}</td><td class="r">{{ l.variance_bp|bp }}</td><td>{% if l.flag %}<span class="tag bad">flag</span>{% endif %}</td>
+    <td class="r">{{ l.value_paisa|rs }}</td></tr>
+  {% endfor %}
+</table>
+</section>
+<div class="grid2">
+<section class="card">
+  <h2>Cost per packet</h2>
+  <table>
+    <tr><td>Materials (weighted average)</td><td class="r">{{ r.material_paisa|rs }}</td></tr>
+    <tr><td>Labour</td><td class="r">{{ r.labour_paisa|rs }}</td></tr>
+    <tr><td>Gas / power</td><td class="r">{{ r.overhead_paisa|rs }}</td></tr>
+    <tr class="tot"><td>Total run cost</td><td class="r">{{ rv.total_paisa|rs }}</td></tr>
+    <tr><td>Good packets</td><td class="r">{{ r.actual_output }}</td></tr>
+    <tr class="tot"><td>Cost per packet</td><td class="r">Rs {{ rv.cost_per_packet|rs }}</td></tr>
+    {% if rv.margin_per_packet is not none %}<tr><td>Selling price / margin</td><td class="r">Rs {{ r.sale_paisa|rs }} / Rs {{ rv.margin_per_packet|rs }} ({{ rv.margin_bp|bp }})</td></tr>{% endif %}
+  </table>
+</section>
+{% if me.role in ('production', 'admin') %}
+<section class="card">
+  <h2>Labour and overheads for this run</h2>
+  <form method="post" action="{{ url_for('web.run_costs', rid=r.id) }}">
+    <label>Labour (Rs) <input name="labour" inputmode="decimal" value="{{ '%.2f'|format(r.labour_paisa / 100) }}"></label>
+    <label>Gas / power (Rs) <input name="overhead" inputmode="decimal" value="{{ '%.2f'|format(r.overhead_paisa / 100) }}"></label>
+    <button class="primary">Save costs</button>
+  </form>
+  <p class="small muted">Changes are added to the finished-goods value and logged with user and time.</p>
+</section>
+{% endif %}
+</div>
+{% endblock %}

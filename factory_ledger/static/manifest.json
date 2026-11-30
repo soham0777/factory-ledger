@@ -1,0 +1,8 @@
+{
+  "name": "Factory Ledger - Salesman",
+  "short_name": "Orders",
+  "start_url": "/m",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f5f8b"
+}

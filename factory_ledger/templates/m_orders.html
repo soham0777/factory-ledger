@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}My orders{% endblock %}
+{% block body %}
+<section class="card mobile">
+  <h1>My orders</h1>
+  <div id="net" class="net"></div>
+  <table>
+    <tr><th>Order</th><th>Customer</th><th class="r">Packets</th><th>Status</th></tr>
+    {% for o in orders %}
+    <tr><td>{{ o.number }}<br><small>{{ o.created_at[:10] }}{{ ' · taken offline' if o.captured_at }}</small></td><td>{{ o.customer }}</td>
+      <td class="r">{{ o.qty }}<br><small>Rs {{ o.value|rs }}</small></td><td><span class="tag s-{{ o.status|lower }}">{{ o.status|lower }}</span></td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No orders yet.</td></tr>{% endfor %}
+  </table>
+  <h2>Sales by customer</h2>
+  <table>
+    <tr><th>Customer</th><th class="r">Orders</th><th class="r">Packets</th><th class="r">Value</th></tr>
+    {% for c in by_customer %}<tr><td>{{ c.name }}</td><td class="r">{{ c.n }}</td><td class="r">{{ c.qty }}</td><td class="r">{{ c.value|rs }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Nothing invoiced yet.</td></tr>{% endfor %}
+  </table>
+  <p class="small"><a href="{{ url_for('web.m_order') }}">← New order</a></p>
+</section>
+<script src="{{ url_for('static', filename='offline.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}New run{% endblock %}
+{% block body %}
+<h1>New production run: {{ product.name }}</h1>
+<p>{{ batches }} batch(es) · BOM says {{ bom.batch_output }} packets per batch · expected output <b>{{ expected }}</b> packets</p>
+<form method="post" class="card">
+  <input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="batches" value="{{ batches }}">
+  <div class="row">
+    <label>Date <input name="date" type="date" value="{{ today }}"></label>
+    <label>Good packets made <input name="actual_output" type="number" min="0" required class="w8"></label>
+  </div>
+  <table>
+    <tr><th>Material</th><th>Planned (BOM)</th><th>In stock</th><th>Actually used</th></tr>
+    {% for p in plan %}
+    <tr><td>{{ p.line.name }}<br><small class="muted">{{ 'per batch' if p.line.basis == 'BATCH' else 'per good packet' + (' (full cartons only)' if p.line.rounding == 'FLOOR' else '') }}</small></td>
+      <td>{{ p.planned|qty(p.line.base_unit) }}{% if p.line.basis == 'OUTPUT' %}<br><small class="muted">for {{ expected }} packets</small>{% endif %}</td>
+      <td class="{{ 'bad' if p.have < p.planned }}">{{ p.have|qty(p.line.base_unit) }}</td>
+      <td><input name="used_{{ p.item_id }}" inputmode="decimal" class="w8"
+            {% if p.line.basis == 'BATCH' %}value="{{ p.planned|qty(p.line.base_unit, false) }}"{% else %}placeholder="blank = as planned"{% endif %}> {{ p.item.display_unit }}
+        {% if p.item.code.startswith('PK-POUCH') %}<br><small class="muted">good packets + damaged pouches</small>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  <label>Note (wastage, damage) <input name="note" placeholder="e.g. 6 pouches damaged at sealing"></label>
+  <button class="primary">Post run</button>
+  <p class="small muted">Posting takes the actual quantities out of raw and packaging stock at weighted-average cost and puts the good packets into finished goods. Variance against the BOM is worked out automatically.</p>
+</form>
+{% endblock %}
