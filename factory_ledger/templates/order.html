@@ -8,7 +8,7 @@
 
 <section class="card">
 <h2>Lines and stock check</h2>
-<table>
+<div class="scroll"><table>
   <tr><th>Product</th><th class="r">Ordered</th><th class="r">Rate</th><th class="r">On hand</th><th class="r">Promised to others</th><th class="r">Free</th><th class="r">Shortage</th>{% if o.status == 'SUBMITTED' and me.role == 'admin' %}<th>Edit</th>{% endif %}</tr>
   {% for l in chk.lines %}
   <tr class="{{ 'low' if l.shortage }}">
@@ -22,7 +22,7 @@
     {% endif %}
   </tr>
   {% endfor %}
-</table>
+</table></div>
 </section>
 
 {% if not chk.ok and o.status == 'SUBMITTED' %}

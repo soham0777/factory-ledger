@@ -115,7 +115,7 @@ def invoice_pdf(inv, lines, customer, company) -> bytes:
 
     intra = bool(inv["intra"])
     head = ["#", "Description", "HSN", "Qty", "Rate", "Taxable"] + (["CGST", "SGST"] if intra else ["IGST"]) + ["Total"]
-    ws = [8, 52, 20, 14, 18, 24] + ([18, 18] if intra else [36]) + [18]
+    ws = [8, 44, 18, 12, 16, 22] + ([25, 25] if intra else [50]) + [20]
     pdf.set_font("Helvetica", "B", 8)
     pdf.set_fill_color(230, 236, 240)
     for h, w in zip(head, ws):
