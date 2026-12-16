@@ -29,4 +29,4 @@ if args.reset or args.benchmark:
 
 app = create_app(db_path)
 print(f"Open http://{args.host}:{args.port}  (logins: admin, salesman_a, salesman_b, production, auditor, owner / demo123)")
-app.run(host=args.host, port=args.port, debug=False)
+app.run(host=args.host, port=args.port, debug=False, threaded=False)

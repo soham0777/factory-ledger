@@ -6,12 +6,11 @@ numbers in the demo and the numbers in the tests come from the same code.
 """
 import json
 import math
-from datetime import date as Date
 from decimal import Decimal, ROUND_HALF_UP
 
 from . import ledger
-from .ledger import InsufficientStock, now
-from .money import dec, mul_div, mul_div_ceil, mul_div_floor, pct_bp, to_paisa
+from .ledger import InsufficientStock, now, today
+from .money import dec, mul_div, pct_bp, to_paisa
 from .units import to_base
 
 
@@ -20,9 +19,6 @@ class BusinessError(Exception):
 
 
 # ---------------------------------------------------------------- helpers
-
-def today() -> str:
-    return Date.today().isoformat()
 
 
 def ts_for(day: str | None) -> str:
@@ -267,6 +263,8 @@ def set_run_costs(db, user_id, run_id, labour_paisa, overhead_paisa):
         raise BusinessError("costs cannot be negative")
     delta = (labour_paisa + overhead_paisa) - (run["labour_paisa"] + run["overhead_paisa"])
     with db:
+        if delta and run["actual_output"] and ledger.balance(db, run["product_id"])[0] <= 0:
+            raise BusinessError("Add run costs before dispatch")
         db.execute("UPDATE runs SET labour_paisa=?, overhead_paisa=? WHERE id=?",
                    (labour_paisa, overhead_paisa, run_id))
         if delta and run["actual_output"]:
@@ -487,6 +485,12 @@ def dispatch(db, user_id, invoice_id, day=None):
     if inv["dispatched_at"]:
         raise BusinessError("already dispatched")
     with db:
+        claimed = db.execute(
+            "UPDATE invoices SET dispatched_at='PENDING' WHERE id=? AND status='POSTED' AND dispatched_at IS NULL",
+            (invoice_id,),
+        )
+        if claimed.rowcount == 0:
+            raise BusinessError("already dispatched")
         ts = ts_for(day or today())
         cogs = 0
         for ln in db.execute("SELECT * FROM invoice_lines WHERE invoice_id=?", (invoice_id,)).fetchall():

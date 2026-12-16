@@ -11,6 +11,7 @@ from .units import fmt_qty
 
 def create_app(db_path: str | None = None, seed_if_missing: bool = True) -> Flask:
     app = Flask(__name__, instance_relative_config=True)
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     os.makedirs(app.instance_path, exist_ok=True)
     path = db_path or os.environ.get("DB_PATH") or os.path.join(app.instance_path, "factory.db")
     app.config["DB_PATH"] = path

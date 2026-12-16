@@ -6,9 +6,11 @@ Valuation is moving weighted average: an issue takes value
 and when an issue empties the pool it takes the whole remaining value,
 so the money in the ledger always reconciles to the paisa.
 """
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from .money import mul_div
+
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 class InsufficientStock(Exception):
@@ -18,7 +20,13 @@ class InsufficientStock(Exception):
 
 
 def now() -> str:
-    return datetime.now().isoformat(timespec="seconds")
+    """Current wall-clock time in IST as naive ISO string (consistent with ledger timestamps)."""
+    return datetime.now(IST).replace(tzinfo=None).isoformat(timespec="seconds")
+
+
+def today() -> str:
+    """Current calendar date in IST (YYYY-MM-DD)."""
+    return datetime.now(IST).date().isoformat()
 
 
 def balance(db, item_id, upto: str | None = None) -> tuple[int, int]:

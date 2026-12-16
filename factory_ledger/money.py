@@ -1,7 +1,7 @@
 """Money is stored as integer paisa. Decimal is used only at the edges
 (parsing user input, multiply-then-divide) and every result is rounded
 half-up back to whole paisa, so totals never drift through floats."""
-from decimal import Decimal, ROUND_HALF_UP, ROUND_FLOOR, ROUND_CEILING, InvalidOperation
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 
 ONE = Decimal(1)
 
@@ -23,14 +23,6 @@ def mul_div(a, b, c, rounding=ROUND_HALF_UP) -> int:
     if c == 0:
         raise ZeroDivisionError("mul_div by zero")
     return int((Decimal(a) * Decimal(b) / Decimal(c)).quantize(ONE, rounding))
-
-
-def mul_div_floor(a, b, c) -> int:
-    return mul_div(a, b, c, ROUND_FLOOR)
-
-
-def mul_div_ceil(a, b, c) -> int:
-    return mul_div(a, b, c, ROUND_CEILING)
 
 
 def rs(paisa, symbol: bool = False) -> str:

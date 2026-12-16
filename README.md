@@ -20,7 +20,7 @@ python -m venv .venv
 | `python run.py --reset` | wipe and reload the Section 5 master data and opening stock |
 | `python run.py --benchmark` | wipe, reload and play the whole Section 5 scenario, then start, so every report has data |
 | `python -m factory_ledger.benchmark` | run the scenario on a throwaway database and print every check from the brief |
-| `python -m pytest` | 23 tests: stock, unit, tax and costing maths, the benchmark, the web flow and role checks |
+| `python -m pytest` | test suite (`pip install -r requirements-dev.txt` first): stock, GST/IGST, cancellations, security, web flow and role checks |
 | `docker compose up` | same app under gunicorn on port 8000, database kept in a volume |
 
 ### Test logins (password `demo123` for all)

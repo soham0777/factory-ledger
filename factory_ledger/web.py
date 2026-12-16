@@ -3,7 +3,7 @@ Every role sees only its own screens; the `roles` decorator enforces it on the s
 import functools
 import json
 import urllib.parse
-from datetime import date as Date, timedelta
+from datetime import datetime, timedelta
 
 from flask import (Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, session,
                    url_for, current_app)
@@ -11,7 +11,7 @@ from werkzeug.security import check_password_hash
 
 from . import get_db, ledger, reports as R, services as S
 from .export import invoice_pdf, to_csv, to_pdf
-from .ledger import InsufficientStock
+from .ledger import InsufficientStock, IST, today
 from .money import rs, to_paisa
 from .units import UnitError, to_base, fmt_qty
 
@@ -66,12 +66,15 @@ def fail(err):
     flash(str(err), "error")
 
 
-def today():
-    return Date.today().isoformat()
+def _safe_next(target: str | None, fallback: str) -> str:
+    """Allow only local relative paths, rejecting protocol-relative redirects."""
+    if target and target.startswith("/") and not target.startswith(("//", "/\\")):
+        return target
+    return fallback
 
 
 def month_range():
-    start = Date.today().replace(day=1)
+    start = datetime.now(IST).date().replace(day=1)
     nxt = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
     return start.isoformat(), (nxt - timedelta(days=1)).isoformat()
 
@@ -87,8 +90,7 @@ def login():
             session.clear()
             session["uid"] = row["id"]
             session.permanent = True
-            nxt = request.args.get("next")
-            return redirect(nxt if nxt and nxt.startswith("/") else url_for(HOME[row["role"]]))
+            return redirect(_safe_next(request.args.get("next"), url_for(HOME[row["role"]])))
         flash("Wrong username or password", "error")
     return render_template("login.html")
 
@@ -295,9 +297,8 @@ def invoice(iid):
     inv, lines, cust = _invoice(db, iid)
     pays = db.execute("SELECT * FROM payments WHERE invoice_id=? ORDER BY id", (iid,)).fetchall()
     cn = db.execute("SELECT * FROM credit_notes WHERE invoice_id=?", (iid,)).fetchone()
-    pdf_url = url_for("web.invoice_pdf_view", iid=iid, _external=True)
     text = (f"{_company(db)['name']}: Tax invoice {inv['number']} dated {inv['date']} for Rs {rs(inv['total_paisa'])}. "
-            f"PDF: {pdf_url}")
+            "Please see attached invoice PDF.")
     phone = (cust["phone"] or "").replace("+", "").replace(" ", "")
     share = {"whatsapp": f"https://wa.me/{phone}?text={urllib.parse.quote(text)}",
              "email": f"mailto:{cust['email'] or ''}?subject={urllib.parse.quote('Invoice ' + inv['number'])}"
@@ -353,7 +354,7 @@ def payments():
             flash("Payment recorded", "ok")
         except (S.BusinessError, ValueError, KeyError) as e:
             fail(e)
-        return redirect(request.form.get("back") or url_for("web.payments"))
+        return redirect(_safe_next(request.form.get("back"), url_for("web.payments")))
     customers = db.execute("SELECT * FROM parties WHERE kind<>'SUPPLIER' ORDER BY name").fetchall()
     open_inv = db.execute("SELECT i.id, i.number, i.total_paisa, p.name FROM invoices i JOIN parties p"
                           " ON p.id=i.customer_id WHERE i.status='POSTED' ORDER BY i.id DESC").fetchall()
